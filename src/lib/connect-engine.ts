@@ -9,20 +9,29 @@ import {
   connectSettings,
 } from '../db/schema.ts';
 import { WORLD_COUNTRIES_195 } from './world-countries.ts';
+import {
+  hasNomerinApiKey,
+  resolveNomerinApiKey,
+  resolveNomerinBaseUrl,
+} from './nomerin-api.ts';
 
 const DEV_SESSION_SECRET_FALLBACK = 'genvar-connect-dev-hmac-secret-2026';
 
 export function hasStrongSessionSecretConfigured(): boolean {
-  const s = (process.env.CONNECT_SESSION_SECRET || '').trim();
+  const s = (process.env.CONNECT_SESSION_SECRET || process.env.AUTH_SESSION_SECRET || '').trim();
   return s.length >= 32 && s !== DEV_SESSION_SECRET_FALLBACK;
 }
 
 function getSessionSecret(): string {
-  const configured = (process.env.CONNECT_SESSION_SECRET || '').trim();
+  const configured = (
+    process.env.CONNECT_SESSION_SECRET ||
+    process.env.AUTH_SESSION_SECRET ||
+    ''
+  ).trim();
   if (process.env.NODE_ENV === 'production') {
     if (!configured || configured.length < 32 || configured === DEV_SESSION_SECRET_FALLBACK) {
       throw new Error(
-        'PRODUCTION_CONFIG_ERROR: CONNECT_SESSION_SECRET wajib disetel menggunakan secret acak minimal 32 karakter di environment produksi.'
+        'PRODUCTION_CONFIG_ERROR: CONNECT_SESSION_SECRET / AUTH_SESSION_SECRET wajib disetel menggunakan secret acak minimal 32 karakter di environment produksi.'
       );
     }
     return configured;
@@ -281,9 +290,11 @@ export async function ensureConnectBootstrap(forceCountrySync = false) {
       .values({
         name: 'Authorized Virtual Telecom API Adapter',
         code: 'primary_telecom_api',
-        apiBaseUrl: process.env.CONNECT_PROVIDER_BASE_URL || '',
+        apiBaseUrl: resolveNomerinBaseUrl(),
         apiKeyEnvVar: 'CONNECT_PROVIDER_API_KEY',
-        connectionStatus: process.env.CONNECT_PROVIDER_API_KEY ? 'connected' : 'unconnected',
+        connectionStatus: hasNomerinApiKey('CONNECT_PROVIDER_API_KEY')
+          ? 'connected'
+          : 'unconnected',
         supportsPurchase: true,
         supportsRental: true,
         lastError: '',
@@ -301,9 +312,7 @@ export async function ensureConnectBootstrap(forceCountrySync = false) {
       sandboxModeEnabled: false,
     });
   } else {
-    const hasKey = Boolean(
-      process.env.CONNECT_PROVIDER_API_KEY && process.env.CONNECT_PROVIDER_BASE_URL
-    );
+    const hasKey = hasNomerinApiKey('CONNECT_PROVIDER_API_KEY');
     await db
       .update(connectProviders)
       .set({
@@ -328,13 +337,13 @@ export async function callAuthorizedProviderApi(
   data?: unknown;
   error?: string;
 }> {
-  const apiKey = process.env[apiKeyEnvVar];
-  const resolvedBase = baseUrl || process.env.CONNECT_PROVIDER_BASE_URL || '';
+  const apiKey = resolveNomerinApiKey(apiKeyEnvVar);
+  const resolvedBase = resolveNomerinBaseUrl(baseUrl);
   if (!apiKey || !resolvedBase) {
     return {
       ok: false,
       status: 'unconnected',
-      error: `Kredensial penyedia belum dikonfigurasi di server (${apiKeyEnvVar} / API Base URL). Status: BELUM TERHUBUNG.`,
+      error: `Kredensial penyedia belum dikonfigurasi di server (${apiKeyEnvVar} / NOMERIN_API_KEY). Status: BELUM TERHUBUNG.`,
     };
   }
 

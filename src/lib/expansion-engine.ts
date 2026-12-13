@@ -19,6 +19,14 @@ import type {
   ExpansionGenbumiWeather,
   TrustRiskLevel,
 } from '../types/ecosystem.ts';
+import {
+  hasGeminiConfigured,
+  isValidEnvSecretValue,
+  resolveFirstValidEnv,
+  resolveGoogleMapsKey,
+  resolveWhatsAppToken,
+  syncApiCenterToDatabase,
+} from './api-center-engine.ts';
 
 let expansionBootstrapPromise: Promise<void> | null = null;
 
@@ -184,7 +192,7 @@ async function runExpansionBootstrap(): Promise<void> {
     );
   }
 
-  // 4. Seed DEVELOPER ASSETS
+  // 4. Seed DEVELOPER ASSETS (using centralized placeholder-safe resolver)
   for (const dev of DEVELOPER_SEED_ASSETS) {
     const existing = await db
       .select({ id: expansionDeveloperAssets.id })
@@ -192,7 +200,22 @@ async function runExpansionBootstrap(): Promise<void> {
       .where(eq(expansionDeveloperAssets.slug, dev.slug))
       .limit(1);
     if (!existing.length) {
-      const hasEnv = dev.envVarName ? Boolean(process.env[dev.envVarName]?.trim()) : false;
+      let hasEnv = false;
+      if (dev.envVarName === 'GEMINI_API_KEY') hasEnv = hasGeminiConfigured();
+      else if (dev.envVarName === 'VITE_GOOGLE_MAPS_API_KEY') hasEnv = Boolean(resolveGoogleMapsKey());
+      else if (dev.envVarName === 'WHATSAPP_CLOUD_API_TOKEN') hasEnv = Boolean(resolveWhatsAppToken());
+      else if (dev.envVarName === 'PAYMENT_GATEWAY_SERVER_KEY') {
+        hasEnv = Boolean(
+          resolveFirstValidEnv([
+            'PAYMENT_GATEWAY_SERVER_KEY',
+            'MIDTRANS_SERVER_KEY',
+            'XENDIT_SECRET_KEY',
+            'STRIPE_SECRET_KEY',
+          ])
+        );
+      } else if (dev.envVarName) {
+        hasEnv = isValidEnvSecretValue(process.env[dev.envVarName]);
+      }
       await db.insert(expansionDeveloperAssets).values({
         assetKind: dev.assetKind,
         slug: dev.slug,
@@ -208,6 +231,9 @@ async function runExpansionBootstrap(): Promise<void> {
       });
     }
   }
+
+  // Keep persisted developer assets synchronized with active Secrets
+  await syncApiCenterToDatabase();
 
   // 5. Seed GLOBAL APP DIRECTORY
   for (const appItem of APP_DIRECTORY_SEED) {

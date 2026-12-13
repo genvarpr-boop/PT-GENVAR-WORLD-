@@ -1099,7 +1099,7 @@ connectRouter.post('/orders/:id/check-code', requireAuth, async (req: AuthReques
 
     const providers = await db.select().from(connectProviders).limit(1);
     const provider = providers[0];
-    if (!provider || !process.env[provider.apiKeyEnvVar]) {
+    if (!provider || !hasNomerinApiKey(provider.apiKeyEnvVar)) {
       return res.json({
         status: 'waiting_otp',
         activationCode: order.lastActivationCode || '',
@@ -1742,8 +1742,14 @@ connectRouter.post(
         verifiedByAdmin: req.user!.email,
         verifiedAt: new Date().toISOString(),
       };
-      const secret = process.env.CONNECT_WEBHOOK_SECRET || 'sandbox-admin-verify';
-      const sig = computeWebhookSignature(JSON.stringify(payload), secret);
+      const webhookSecret = (
+        process.env.NOMERIN_WEBHOOK_SECRET ||
+        process.env.CONNECT_WEBHOOK_SECRET ||
+        ''
+      ).trim();
+      const sig = webhookSecret
+        ? computeWebhookSignature(JSON.stringify(payload), webhookSecret)
+        : crypto.randomBytes(6).toString('hex');
 
       await applyVerifiedPaymentWebhook(rows[0].invoiceNumber, action, {
         ...payload,

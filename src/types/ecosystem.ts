@@ -152,7 +152,9 @@ export type ModuleId =
   | 'corp_privacy'
   | 'corp_terms'
   | 'corp_announcements'
-  | 'asset_preservation';
+  | 'corp_download'
+  | 'asset_preservation'
+  | 'genvar_api_center';
 
 export type Language = 'id' | 'en';
 

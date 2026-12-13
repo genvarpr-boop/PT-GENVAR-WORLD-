@@ -1,6 +1,6 @@
-import { GoogleGenAI } from '@google/genai';
 import { Router } from 'express';
 import QRCode from 'qrcode';
+import { createSharedGeminiClient, hasGeminiConfigured } from '../lib/api-center-engine.ts';
 import { and, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
@@ -63,16 +63,7 @@ function createLimiter(maxReq: number, windowMs: number) {
 }
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !apiKey.trim()) return null;
-  return new GoogleGenAI({
-    apiKey: apiKey.trim(),
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 let fxCache: {
@@ -371,7 +362,7 @@ urlWorldRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => 
       fx,
       isAdmin,
       aiStatus: {
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+        geminiConfigured: hasGeminiConfigured(),
       },
     });
   } catch (err) {

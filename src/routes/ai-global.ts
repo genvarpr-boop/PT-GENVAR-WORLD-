@@ -25,17 +25,10 @@ const SUPPORTED_WORLD_LANGUAGES = [
 
 const MODEL_NAME = 'gemini-4-hydrogen';
 
+import { createSharedGeminiClient, hasGeminiConfigured } from '../lib/api-center-engine.ts';
+
 function createGeminiClient(): GoogleGenAI | null {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 const chatRateBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -69,7 +62,7 @@ function buildSystemInstruction(languageCode: string): string {
 
 // Public status check (never exposes API keys or secrets)
 aiGlobalRouter.get('/status', (_req, res) => {
-  const configured = Boolean((process.env.GEMINI_API_KEY || '').trim());
+  const configured = hasGeminiConfigured();
   res.json({
     configured,
     provider: 'Google Gemini Official API',

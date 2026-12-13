@@ -1,5 +1,6 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
 import { execFile } from 'child_process';
+import { createSharedGeminiClient, hasGeminiConfigured } from './api-center-engine.ts';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -45,7 +46,7 @@ export const RESOLUTION_PRESETS: Record<
 };
 
 export function getGjStudioCapabilities() {
-  const hasGeminiAi = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim());
+  const hasGeminiAi = hasGeminiConfigured();
   const hasFfmpeg = fs.existsSync('/usr/bin/ffmpeg');
   return {
     aiConnected: hasGeminiAi,
@@ -138,17 +139,12 @@ export async function ensureGjStudioBootstrap(): Promise<void> {
 }
 
 export async function generateAiDesignConcepts(prompt: string, targetMode: string) {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
+  const ai = createSharedGeminiClient();
+  if (!ai) {
     throw new Error(
-      'AI_UNCONNECTED: Layanan Gemini AI belum terhubung di environment server (GEMINI_API_KEY belum tersedia).'
+      'AI_UNCONNECTED: Layanan Gemini AI server belum aktif.'
     );
   }
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
 
   const response = await ai.models.generateContent({
     model: 'gemini-4-hydrogen',

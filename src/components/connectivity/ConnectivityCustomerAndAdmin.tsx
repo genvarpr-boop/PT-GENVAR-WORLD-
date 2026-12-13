@@ -508,6 +508,7 @@ export const ConnectivityAdminConsole: React.FC<{
 }> = ({ onRefreshParent, onNotify }) => {
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<{
+    encryptionPersistent?: boolean;
     summary: {
       totalOrders: number;
       paidOrders: number;
@@ -698,6 +699,11 @@ export const ConnectivityAdminConsole: React.FC<{
           <p className="text-xs text-slate-500">
             Kunci API disimpan terenkripsi AES-256-GCM di server dan tidak pernah dikirim ulang ke browser.
           </p>
+          {overview.encryptionPersistent === false && (
+            <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <strong>Peringatan Persistensi Enkripsi:</strong> Variabel <code>CONNECTIVITY_ENCRYPTION_KEY</code> atau <code>AUTH_SESSION_SECRET</code> belum disetel di panel Secrets server. Kredensial yang disimpan langsung di tabel DB akan direset saat server restart; untuk integrasi permanen, simpan kunci API melalui panel Secrets server.
+            </div>
+          )}
         </div>
         <div className="space-y-3">
           {overview.providers.map((prov) => {

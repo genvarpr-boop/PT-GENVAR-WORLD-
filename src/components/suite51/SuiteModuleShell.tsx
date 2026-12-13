@@ -385,11 +385,11 @@ export const SuiteModuleShell: React.FC<SuiteModuleShellProps> = ({
   const favSet = new Set(data.favoriteItemIds);
   const displayName = data.settings?.displayName || modDef.name;
   const displayTagline = data.settings?.tagline || modDef.tagline;
-  const aiStatusLabel = data.aiStatus.openaiConfigured
-    ? 'GENVAR AI — OpenAI TERHUBUNG'
-    : data.aiStatus.geminiConfigured
-    ? 'GENVAR AI (Gemini Server Aktif • OpenAI BELUM TERHUBUNG)'
-    : 'GENVAR AI — BELUM TERHUBUNG';
+  const aiStatusLabel = data.aiStatus.geminiConfigured
+    ? 'GENVAR AI — AKTIF (Gemini Server)'
+    : data.aiStatus.openaiConfigured
+    ? 'GENVAR AI — AKTIF (OpenAI Server)'
+    : 'GENVAR AI — Mode Manual (Server)';
 
   const coreTabs: Array<{ id: string; label: string }> = [
     { id: 'workspace', label: 'Ruang Kerja Utama' },

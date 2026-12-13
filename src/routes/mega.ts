@@ -31,6 +31,7 @@ import {
   validateSafeMegaUrl,
 } from '../lib/mega-engine.ts';
 import { DEFAULT_MEGA_WIDGETS } from '../lib/mega-seed-data.ts';
+import { createSharedGeminiClient, hasGeminiConfigured } from '../lib/api-center-engine.ts';
 
 export const megaRouter = Router();
 
@@ -81,16 +82,7 @@ const PRIVATE_RECORD_KINDS = new Set([
 ]);
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 // 1. BOOTSTRAP: All module configs, global appearance, unread count, counts per module, AI status
@@ -123,7 +115,7 @@ megaRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
       allModulesCount: modulesRows.length,
       appearance: appearanceRows[0] || null,
       stats,
-      aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      aiConfigured: hasGeminiConfigured(),
       rolesCatalog: MEGA_ROLES,
       isAdmin,
       currentUser: req.dbUser

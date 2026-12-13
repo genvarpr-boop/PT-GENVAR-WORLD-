@@ -414,10 +414,14 @@ export const GENMART_INITIAL_VIDEOS = [
 export function computeGenmartFeatureStatuses(): GenmartFeatureStatusItem[] {
   const hasPaymentWebhook = Boolean(
     process.env.PAYMENT_GATEWAY_SERVER_KEY?.trim() ||
+      process.env.MIDTRANS_SERVER_KEY?.trim() ||
+      process.env.XENDIT_SECRET_KEY?.trim() ||
       process.env.GENMART_PAYMENT_WEBHOOK_SECRET?.trim()
   );
   const hasCourierApi = Boolean(process.env.GENMART_COURIER_API_KEY?.trim());
-  const hasGemini = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const hasGemini = Boolean(
+    (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || '').trim()
+  );
   const hasRtmp = Boolean(process.env.GENMART_LIVE_RTMP_INGEST_KEY?.trim());
 
   return [

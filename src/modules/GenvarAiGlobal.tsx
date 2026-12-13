@@ -299,10 +299,10 @@ export const GenvarAiGlobal: React.FC<{
           <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-bold text-white">
-              Status Konfigurasi API AI Resmi: Belum Aktif di Secrets Server
+              Mode Layanan AI Server: Dikelola Terpusat oleh Owner PT GENVAR WORLD
             </p>
             <p className="leading-relaxed">
-              Variabel <span className="font-mono">GEMINI_API_KEY</span> belum tersedia di environment server. GENVAR AI GLOBAL tidak pernah mensimulasikan jawaban palsu; silakan tambahkan Secrets server resmi untuk mengaktifkan respons AI langsung.
+              Pengunjung publik tidak perlu memasukkan API key pribadi. Layanan GENVAR AI GLOBAL akan aktif otomatis begitu Owner menyambungkan kunci AI terpusat di GENVAR API CENTER / Secrets server.
             </p>
           </div>
         </div>

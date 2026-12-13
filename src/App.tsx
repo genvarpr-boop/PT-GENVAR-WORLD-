@@ -97,6 +97,8 @@ import {
   AppWindow,
   Link2,
   Ghost,
+  KeyRound,
+  Download,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { SiteConfigProvider, useSiteConfig } from './context/SiteConfigContext.tsx';
@@ -188,6 +190,7 @@ import { UserDashboardPage } from './modules/profile/UserDashboardPage.tsx';
 import { GenvarProfileCenterPage } from './modules/profile/GenvarProfileCenterPage.tsx';
 import { StandaloneProfileSection } from './modules/profile/StandaloneProfileSection.tsx';
 import { CorporateGlobalPages, type CorporatePageId } from './modules/CorporateGlobalPages.tsx';
+import { ApiCenterModule } from './modules/ApiCenterModule.tsx';
 import { getModuleSlugPath, resolveModuleFromPathname } from './lib/ecosystem-routes.ts';
 import { megaApiFetch } from './components/mega/mega-types.ts';
 import type {
@@ -578,8 +581,12 @@ const EcosystemShell: React.FC = () => {
       ? 'TERMS & CONDITIONS — PT GENVAR WORLD'
       : activeModule === 'corp_announcements'
       ? 'OFFICIAL ANNOUNCEMENTS — PT GENVAR WORLD'
+      : activeModule === 'corp_download'
+      ? 'DOWNLOAD & INSTALL APP (PWA) — PT GENVAR WORLD'
       : activeModule === 'asset_preservation'
       ? 'IMAGE ASSET PRESERVATION & READINESS'
+      : activeModule === 'genvar_api_center'
+      ? 'GENVAR API CENTER — SERVER SECRETS & STATUS'
       : activeCustomMod
       ? activeCustomMod.name
       : NAV_ITEMS.find((i) => i.id === activeModule)?.[
@@ -1027,6 +1034,13 @@ const EcosystemShell: React.FC = () => {
             onOpenLoginPortal={() => navigateTo('auth_portal')}
           />
         );
+      case 'genvar_api_center':
+        return (
+          <ApiCenterModule
+            onBackHome={() => navigateTo('home')}
+            onNavigate={navigateTo}
+          />
+        );
       case 'corp_about':
       case 'corp_company_profile':
       case 'corp_ecosystem':
@@ -1035,6 +1049,7 @@ const EcosystemShell: React.FC = () => {
       case 'corp_privacy':
       case 'corp_terms':
       case 'corp_announcements':
+      case 'corp_download':
       case 'asset_preservation':
         return (
           <CorporateGlobalPages
@@ -1440,6 +1455,17 @@ const EcosystemShell: React.FC = () => {
                 <span>Admin & RBAC Console</span>
               </button>
               <button
+                onClick={() => navigateTo('genvar_api_center')}
+                className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium cursor-pointer ${
+                  activeModule === 'genvar_api_center'
+                    ? 'bg-emerald-600 text-white font-semibold'
+                    : 'text-emerald-300 hover:bg-[#0B1A33]'
+                }`}
+              >
+                <KeyRound className="w-4 h-4 shrink-0" />
+                <span>GENVAR API CENTER</span>
+              </button>
+              <button
                 onClick={() => navigateTo('admin_auth')}
                 className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium cursor-pointer ${
                   activeModule === 'admin_auth'
@@ -1507,6 +1533,13 @@ const EcosystemShell: React.FC = () => {
                     <span>Homepage & Logo Editor</span>
                   </button>
                   <button
+                    onClick={() => navigateTo('genvar_api_center')}
+                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-emerald-300 hover:bg-slate-800"
+                  >
+                    <KeyRound className="w-4 h-4 shrink-0" />
+                    <span>GENVAR API CENTER</span>
+                  </button>
+                  <button
                     onClick={() => navigateTo('admin_auth')}
                     className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-cyan-300 hover:bg-slate-800"
                   >
@@ -1552,6 +1585,7 @@ const EcosystemShell: React.FC = () => {
                 { id: 'corp_privacy' as ModuleId, label: 'Privacy Policy' },
                 { id: 'corp_terms' as ModuleId, label: 'Terms & Conditions' },
                 { id: 'corp_announcements' as ModuleId, label: 'Official Announcements' },
+                { id: 'corp_download' as ModuleId, label: 'App & Download (PWA)' },
                 { id: 'asset_preservation' as ModuleId, label: 'Asset Preservation' },
               ].map((link) => (
                 <button

@@ -485,8 +485,19 @@ export const GlobalControlCenterModule: React.FC<{
 
           {devSubTab === 'keys' && (
             <div className="rounded-2xl border border-slate-800 bg-[#0B1A33] p-5 space-y-4 text-xs">
-              <div className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-3 text-amber-200">
-                <strong>Keamanan API Key:</strong> Nilai rahasia (`GEMINI_API_KEY`, kunci pembayaran, token Cloud API) disimpan secara eksklusif di panel Secrets server (`process.env`). Browser hanya menampilkan nama variabel dan status koneksi (`TERHUBUNG` / `BELUM TERHUBUNG`).
+              <div className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-3 text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong>Keamanan API Key:</strong> Nilai rahasia (`GEMINI_API_KEY`, kunci pembayaran, token Cloud API) disimpan secara eksklusif di panel Secrets server (`process.env`). Browser hanya menampilkan nama variabel dan status koneksi (`TERHUBUNG` / `BELUM TERHUBUNG`).
+                </span>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('genvar_api_center')}
+                    className="rounded-lg bg-blue-600 hover:bg-blue-500 px-3 py-1.5 font-bold text-white shrink-0 cursor-pointer"
+                  >
+                    Buka GENVAR API CENTER →
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {apiKeyAssets.map((k) => (

@@ -1,5 +1,4 @@
 import express from 'express';
-import { GoogleGenAI } from '@google/genai';
 import { and, desc, eq, lte } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
@@ -25,6 +24,7 @@ import {
   validateAndSanitizeMediaUrl,
   verifyOAuthState,
 } from '../lib/upgrade-security.ts';
+import { createSharedGeminiClient } from '../lib/api-center-engine.ts';
 
 export const upgradeRouter = express.Router();
 
@@ -1437,11 +1437,11 @@ upgradeRouter.post(
   aiRateLimit,
   async (req: AuthRequest, res) => {
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) {
+      const ai = createSharedGeminiClient();
+      if (!ai) {
         return res.status(503).json({
           error:
-            'GEMINI_API_KEY belum tersedia di Secrets server. Anda tetap dapat menulis ide, judul, naskah, dan jadwal secara manual.',
+            'Layanan AI server sedang tidak tersedia. Anda tetap dapat menulis ide, judul, naskah, dan jadwal secara manual.',
         });
       }
       const { taskType, topic, platform, language } = req.body;
@@ -1450,11 +1450,6 @@ upgradeRouter.post(
       }
       const taskInstruction =
         AI_TASK_PROMPTS[String(taskType)] || AI_TASK_PROMPTS.content_ideas;
-
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
 
       const response = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',

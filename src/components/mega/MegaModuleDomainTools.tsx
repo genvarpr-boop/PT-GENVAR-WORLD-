@@ -864,7 +864,7 @@ export const MegaModuleDomainTools: React.FC<DomainToolsProps> = ({
       <div className="space-y-4">
         {!aiConfigured && (
           <div className="rounded-xl border border-amber-700 bg-amber-950/50 p-3.5 text-xs text-amber-100">
-            Status Layanan AI Server: <strong>GEMINI_API_KEY belum terdeteksi di Secrets server.</strong> Anda tetap dapat menulis draf manual di bawah, atau hubungi pemilik platform untuk menambahkan GEMINI_API_KEY di environment server.
+            <strong>Mode Manual Aktif:</strong> Pengunjung publik tidak memerlukan API key pribadi. Fitur AI dikelola terpusat di server oleh Owner PT GENVAR WORLD melalui GENVAR API CENTER.
           </div>
         )}
         {feedbackBanner}

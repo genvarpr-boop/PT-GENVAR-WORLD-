@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { GoogleGenAI } from '@google/genai';
 import { count } from 'drizzle-orm';
+import { createSharedGeminiClient } from './api-center-engine.ts';
 import { db, pool } from '../db/index.ts';
 import {
   beautyCategories,
@@ -202,23 +202,14 @@ export async function runBeautyAiConsult(input: {
   concern: string;
   question: string;
 }): Promise<{ answer: string; disclaimer: string }> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const ai = createSharedGeminiClient();
+  if (!ai) {
     const err = new Error(
-      'GEMINI_API_KEY belum dikonfigurasi pada Secrets server. Beauty AI Assistant membutuhkan GEMINI_API_KEY yang aktif.'
+      'Layanan Gemini AI server sedang tidak aktif. Anda tetap dapat melihat panduan perawatan secara manual.'
     ) as Error & { statusCode?: number };
     err.statusCode = 503;
     throw err;
   }
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
 
   const systemInstruction = [
     'Anda adalah Beauty AI Assistant resmi untuk GENVAR BEAUTY STUDIO (PT GENVAR WORLD).',

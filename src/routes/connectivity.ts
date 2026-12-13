@@ -26,6 +26,7 @@ import {
   ensureConnectivityBootstrap,
   getConnectivityGatewayHealth,
   getEnvConfiguredStatus,
+  isConnectivityEncryptionPersistent,
   maskSecretValue,
   sanitizeWebhookHeaderSig,
 } from '../lib/connectivity-engine.ts';
@@ -1023,6 +1024,7 @@ connectivityRouter.get(
       ).length;
 
       res.json({
+        encryptionPersistent: isConnectivityEncryptionPersistent(),
         summary: {
           totalOrders: orders.length,
           paidOrders: orders.filter((o) => o.paymentStatus === 'paid').length,

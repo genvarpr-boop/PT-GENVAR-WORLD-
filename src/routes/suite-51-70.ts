@@ -28,6 +28,11 @@ import {
   validatePublicWebsiteUrl,
   validateSuiteMediaOrDocUrl,
 } from '../lib/suite-51-70-engine.ts';
+import {
+  createSharedGeminiClient,
+  hasGeminiConfigured,
+  isValidEnvSecretValue,
+} from '../lib/api-center-engine.ts';
 
 export const suite51Router = Router();
 
@@ -49,16 +54,7 @@ function createLimiter(maxReq: number, windowMs: number) {
 }
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !apiKey.trim()) return null;
-  return new GoogleGenAI({
-    apiKey: apiKey.trim(),
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 let fxCache: {
@@ -92,8 +88,8 @@ suite51Router.get('/bootstrap', optionalAuth, async (_req: AuthRequest, res) => 
       itemCounts,
       settings: settingsRows,
       aiStatus: {
-        openaiConfigured: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+        openaiConfigured: isValidEnvSecretValue(process.env.OPENAI_API_KEY),
+        geminiConfigured: hasGeminiConfigured(),
       },
     });
   } catch (err) {
@@ -166,8 +162,8 @@ suite51Router.get('/module/:slug', optionalAuth, async (req: AuthRequest, res) =
       activityLogs: logs,
       browserState: browserRows,
       aiStatus: {
-        openaiConfigured: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+        openaiConfigured: isValidEnvSecretValue(process.env.OPENAI_API_KEY),
+        geminiConfigured: hasGeminiConfigured(),
       },
     });
   } catch (err) {

@@ -17,16 +17,25 @@ import type {
   HealthCountryRegulationItem,
   HealthLanguageCode,
 } from '../types/ecosystem.ts';
+import {
+  hasGeminiConfigured,
+  resolveFirstValidEnv,
+  resolveGoogleMapsKey,
+} from './api-center-engine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let fallbackEphemeralKey: Buffer | null = null;
 function getHealthEncryptionKey(): Buffer {
-  const configured =
-    process.env.HEALTH_RECORD_ENCRYPTION_KEY?.trim() ||
-    process.env.CONNECT_SESSION_SECRET?.trim() ||
-    '';
+  const found = resolveFirstValidEnv([
+    'HEALTH_RECORD_ENCRYPTION_KEY',
+    'CONNECT_SESSION_SECRET',
+    'AUTH_SESSION_SECRET',
+    'TOKEN_ENCRYPTION_KEY',
+    'RECOVERY_ENCRYPTION_KEY',
+  ]);
+  const configured = found ? found.value : '';
   if (configured.length >= 16) {
     return crypto.createHash('sha256').update(configured, 'utf8').digest();
   }
@@ -197,12 +206,7 @@ export const HEALTH_API_INTEGRATIONS: HealthApiIntegrationStatusItem[] = [
     code: 'GOOGLE_MAPS_PLACES',
     name: 'Google Maps Platform (Maps JS & Places API)',
     category: 'Peta & Lokasi Fasilitas Kesehatan',
-    status:
-      Boolean(
-        (process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '').trim()
-      )
-        ? 'TERINTEGRASI'
-        : 'BELUM TERINTEGRASI',
+    status: resolveGoogleMapsKey() ? 'TERINTEGRASI' : 'BELUM TERINTEGRASI',
     officialPortalUrl: 'https://maps.google.com',
     note: 'Pencarian langsung RS, Klinik, Apotek, Lab, Ambulans & Bank Darah nyata di peta.',
   },
@@ -210,9 +214,7 @@ export const HEALTH_API_INTEGRATIONS: HealthApiIntegrationStatusItem[] = [
     code: 'GOOGLE_GEMINI_AI',
     name: 'Google Gemini Official API (GENVAR Health AI)',
     category: 'Edukasi & Asisten Kesehatan AI',
-    status: Boolean((process.env.GEMINI_API_KEY || '').trim())
-      ? 'TERINTEGRASI'
-      : 'BELUM TERINTEGRASI',
+    status: hasGeminiConfigured() ? 'TERINTEGRASI' : 'BELUM TERINTEGRASI',
     officialPortalUrl: 'https://ai.google.dev',
     note: 'Edukasi penyakit, istilah medis, gizi & P3K dengan batasan tegas non-diagnosis.',
   },
@@ -903,7 +905,7 @@ export async function ensureHealthWorldBootstrap(): Promise<void> {
             'Katalog layanan terstruktur; data fasilitas nyata dan lisensi eksternal mengikuti status integrasi resmi masing-masing registri.',
           apiIntegrationStatus:
             c.slug === 'global-health-ai'
-              ? (process.env.GEMINI_API_KEY || '').trim()
+              ? hasGeminiConfigured()
                 ? 'TERINTEGRASI'
                 : 'BELUM TERINTEGRASI'
               : 'BELUM TERINTEGRASI',

@@ -995,7 +995,7 @@ export const SuperDomainToolsExtra: React.FC<SuperDomainToolsExtraProps> = ({
       <div className="space-y-4">
         {!aiConfigured && (
           <div className="rounded-xl border border-amber-700 bg-amber-950/50 p-3.5 text-xs text-amber-100">
-            Status AI Server: GEMINI_API_KEY belum terdeteksi di Secrets server. Hubungi pemilik platform untuk mengaktifkan kunci server-side Gemini.
+            <strong>Mode Manual Aktif:</strong> Pengunjung publik tidak perlu memasukkan API key pribadi; layanan AI dikelola terpusat di server oleh Owner PT GENVAR WORLD.
           </div>
         )}
         {banner}

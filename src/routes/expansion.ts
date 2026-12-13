@@ -38,20 +38,19 @@ import {
   VERIFIED_PLATFORMS_DIRECTORY,
 } from '../lib/expansion-seed-data.ts';
 import type { VerifiedStatusKind } from '../types/ecosystem.ts';
+import {
+  createSharedGeminiClient,
+  hasGeminiConfigured,
+  isValidEnvSecretValue,
+  resolveFirstValidEnv,
+  resolveGoogleMapsKey,
+  resolveWhatsAppToken,
+} from '../lib/api-center-engine.ts';
 
 export const expansionRouter = Router();
 
-function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+function getGeminiClient(): GoogleGenAI | null {
+  return createSharedGeminiClient();
 }
 
 const VALID_VERIFIED_STATUSES: VerifiedStatusKind[] = [
@@ -101,8 +100,8 @@ expansionRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) =>
         heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
         nodeVersion: process.version,
       },
-      aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
-      nasaConfigured: Boolean(process.env.NASA_API_KEY?.trim()),
+      aiConfigured: hasGeminiConfigured(),
+      nasaConfigured: isValidEnvSecretValue(process.env.NASA_API_KEY),
       isAdmin: isMegaAdminRole(req),
       currentUser: req.dbUser
         ? {
@@ -957,7 +956,22 @@ expansionRouter.get('/developer/assets', optionalAuth, async (req: AuthRequest, 
     // Strictly evaluate server env availability as boolean status ONLY — NEVER return secret values
     const sanitized = rows.map((row) => {
       if (row.assetKind === 'api_key_meta' && row.envVarName) {
-        const isSet = Boolean(process.env[row.envVarName]?.trim());
+        let isSet = false;
+        if (row.envVarName === 'GEMINI_API_KEY') isSet = hasGeminiConfigured();
+        else if (row.envVarName === 'VITE_GOOGLE_MAPS_API_KEY') isSet = Boolean(resolveGoogleMapsKey());
+        else if (row.envVarName === 'WHATSAPP_CLOUD_API_TOKEN') isSet = Boolean(resolveWhatsAppToken());
+        else if (row.envVarName === 'PAYMENT_GATEWAY_SERVER_KEY') {
+          isSet = Boolean(
+            resolveFirstValidEnv([
+              'PAYMENT_GATEWAY_SERVER_KEY',
+              'MIDTRANS_SERVER_KEY',
+              'XENDIT_SECRET_KEY',
+              'STRIPE_SECRET_KEY',
+            ])
+          );
+        } else {
+          isSet = isValidEnvSecretValue(process.env[row.envVarName]);
+        }
         return {
           ...row,
           connectionStatus: isSet ? 'TERHUBUNG' : 'BELUM TERHUBUNG',
@@ -1006,7 +1020,7 @@ expansionRouter.post('/developer/assets', requireAuth, async (req: AuthRequest, 
         envVarName,
         connectionStatus:
           assetKind === 'api_key_meta' && envVarName
-            ? process.env[envVarName]?.trim()
+            ? isValidEnvSecretValue(process.env[envVarName])
               ? 'TERHUBUNG'
               : 'BELUM TERHUBUNG'
             : String(req.body.connectionStatus || 'TERSIMPAN'),

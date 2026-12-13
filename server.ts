@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
 import { and, desc, eq } from 'drizzle-orm';
 import { db, ensureHealthyPool, getDatabaseTargetInfo } from './src/db/index.ts';
 import {
@@ -27,6 +26,12 @@ import {
   requireOwnerOrAdmin,
 } from './src/middleware/auth.ts';
 import { assetAuditRouter } from './src/routes/asset-audit.ts';
+import { apiCenterRouter } from './src/routes/api-center.ts';
+import {
+  createSharedGeminiClient,
+  resolveGoogleMapsKey,
+  syncApiCenterToDatabase,
+} from './src/lib/api-center-engine.ts';
 import { connectRouter } from './src/routes/connect.ts';
 import { handleNomerinWebhook } from './src/routes/nomerin-webhook.ts';
 import { hasStrongSessionSecretConfigured } from './src/lib/connect-engine.ts';
@@ -108,16 +113,7 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // Lazy Gemini AI client (used ONLY when user explicitly activates AI Assist)
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 // Health & Public Config (no secrets exposed except public client Maps key if configured)
@@ -133,10 +129,7 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/public-config', (_req, res) => {
   res.json({
-    mapsApiKey:
-      process.env.VITE_GOOGLE_MAPS_API_KEY ||
-      process.env.GOOGLE_MAPS_API_KEY ||
-      '',
+    mapsApiKey: resolveGoogleMapsKey(),
     appUrl: process.env.APP_URL || '',
     company: 'PT GENVAR WORLD',
     platform: 'GJTV TELEVISIÓN HD',
@@ -178,6 +171,7 @@ app.use('/api/auth/oauth', oauthCallbackRouter);
 app.use('/api/profile-center', profileCenterRouter);
 app.use('/api/health-world', healthWorldRouter);
 app.use('/api/ecosystem', assetAuditRouter);
+app.use('/api/api-center', apiCenterRouter);
 
 // Auth Sync & Profile
 app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
@@ -1304,6 +1298,9 @@ async function startServer() {
   );
   await ensureHealthWorldBootstrap().catch((err) =>
     console.warn('[HEALTH_WORLD] Startup bootstrap warning:', err)
+  );
+  await syncApiCenterToDatabase().catch((err) =>
+    console.warn('[API_CENTER] Startup registry sync warning:', err)
   );
 
   if (process.env.NODE_ENV !== 'production') {

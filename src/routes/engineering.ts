@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { GoogleGenAI } from '@google/genai';
+import { createSharedGeminiClient } from '../lib/api-center-engine.ts';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
@@ -47,12 +47,7 @@ const VALID_LIFECYCLE_STAGES = [
 ] as const;
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  return createSharedGeminiClient();
 }
 
 function containsUnsafeOrUnphysicalPrompt(prompt: string): { blocked: boolean; reason?: string } {

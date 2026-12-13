@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'crypto';
-import { GoogleGenAI } from '@google/genai';
+import { createSharedGeminiClient, hasGeminiConfigured } from '../lib/api-center-engine.ts';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
@@ -52,16 +52,7 @@ function makeSlug(text: string, fallback = 'item'): string {
 }
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 // ========================
@@ -123,7 +114,7 @@ futureRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
         collection: FUTURE_COLLECTION_CATEGORIES,
         docTypes: FUTURE_DOC_TYPES,
       },
-      aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      aiConfigured: hasGeminiConfigured(),
     });
   } catch (error) {
     console.error('[FUTURE] Bootstrap error:', error);

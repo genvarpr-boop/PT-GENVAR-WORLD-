@@ -121,7 +121,9 @@ export const MODULE_TO_SLUG: Partial<Record<ModuleId, string>> = {
   corp_privacy: '/privacy-policy',
   corp_terms: '/terms-conditions',
   corp_announcements: '/announcements',
+  corp_download: '/download',
   asset_preservation: '/asset-preservation',
+  genvar_api_center: '/api-center',
 };
 
 export function resolveModuleFromPathname(pathname: string): ModuleId | null {

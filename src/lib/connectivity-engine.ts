@@ -13,18 +13,31 @@ import {
   CONNECTIVITY_SEED_PRODUCTS,
   CONNECTIVITY_SEED_PROVIDERS,
 } from './connectivity-seed-data.ts';
+import { isValidEnvSecretValue, resolveFirstValidEnv } from './api-center-engine.ts';
 
 let connectivityBootstrapPromise: Promise<void> | null = null;
 const EPHEMERAL_CONN_KEY = crypto.randomBytes(32);
 
+function getConfiguredEncryptionSecretRaw(): string {
+  const found = resolveFirstValidEnv([
+    'CONNECTIVITY_ENCRYPTION_KEY',
+    'TOKEN_ENCRYPTION_KEY',
+    'CONNECT_SESSION_SECRET',
+    'AUTH_SESSION_SECRET',
+    'RECOVERY_ENCRYPTION_KEY',
+    'GOVA_ENCRYPTION_KEY',
+  ]);
+  return found && found.value.length >= 16 ? found.value : '';
+}
+
+export function isConnectivityEncryptionPersistent(): boolean {
+  return Boolean(getConfiguredEncryptionSecretRaw());
+}
+
 function resolveEncryptionKey(): Buffer {
-  const raw =
-    process.env.CONNECTIVITY_ENCRYPTION_KEY ||
-    process.env.TOKEN_ENCRYPTION_KEY ||
-    process.env.CONNECT_SESSION_SECRET ||
-    '';
-  if (raw.trim().length >= 16) {
-    return crypto.createHash('sha256').update(raw.trim()).digest();
+  const raw = getConfiguredEncryptionSecretRaw();
+  if (raw) {
+    return crypto.createHash('sha256').update(raw).digest();
   }
   return EPHEMERAL_CONN_KEY;
 }
@@ -66,23 +79,27 @@ export function maskSecretValue(secret: string): string {
 
 export function getEnvConfiguredStatus(envVarName: string): boolean {
   if (!envVarName) return false;
-  const val = process.env[envVarName];
-  return Boolean(val && val.trim().length > 0);
+  return isValidEnvSecretValue(process.env[envVarName]);
 }
 
 export function getConnectivityGatewayHealth() {
   const paymentKeys = [
-    process.env.MIDTRANS_SERVER_KEY ? 'Midtrans' : '',
-    process.env.XENDIT_SECRET_KEY ? 'Xendit' : '',
-    process.env.PAYMENT_GATEWAY_SERVER_KEY ? 'PT GENVAR Gateway' : '',
+    isValidEnvSecretValue(process.env.MIDTRANS_SERVER_KEY) ? 'Midtrans' : '',
+    isValidEnvSecretValue(process.env.XENDIT_SECRET_KEY) ? 'Xendit' : '',
+    isValidEnvSecretValue(process.env.PAYMENT_GATEWAY_SERVER_KEY) ? 'PT GENVAR Gateway' : '',
+    isValidEnvSecretValue(process.env.STRIPE_SECRET_KEY) ? 'Stripe' : '',
   ].filter(Boolean);
 
   const ppobConnected = Boolean(
-    (process.env.DIGIFLAZZ_USERNAME && process.env.DIGIFLAZZ_API_KEY) ||
-      process.env.PLN_PPOB_API_KEY
+    (isValidEnvSecretValue(process.env.DIGIFLAZZ_USERNAME) &&
+      isValidEnvSecretValue(process.env.DIGIFLAZZ_API_KEY)) ||
+      isValidEnvSecretValue(process.env.PLN_PPOB_API_KEY)
   );
-  const plnConnected = Boolean(process.env.PLN_PPOB_API_KEY || process.env.DIGIFLAZZ_API_KEY);
-  const ispConnected = Boolean(process.env.ISP_ROUTER_API_KEY);
+  const plnConnected = Boolean(
+    isValidEnvSecretValue(process.env.PLN_PPOB_API_KEY) ||
+      isValidEnvSecretValue(process.env.DIGIFLAZZ_API_KEY)
+  );
+  const ispConnected = isValidEnvSecretValue(process.env.ISP_ROUTER_API_KEY);
 
   return {
     paymentGatewayConnected: paymentKeys.length > 0,

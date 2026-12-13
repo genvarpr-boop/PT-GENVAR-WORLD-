@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { GoogleGenAI } from '@google/genai';
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import { createSharedGeminiClient, hasGeminiConfigured } from '../lib/api-center-engine.ts';
 import QRCode from 'qrcode';
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
@@ -70,16 +70,7 @@ function createGenmartLimiter(maxReq: number, windowMs: number) {
 }
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return createSharedGeminiClient();
 }
 
 async function requireGenmartOwner(
@@ -326,7 +317,7 @@ genmartRouter.get('/bootstrap', optionalAuth, async (req: AuthRequest, res) => {
         process.env.GENMART_PAYMENT_WEBHOOK_SECRET?.trim()
     );
     const courierApiConfigured = Boolean(process.env.GENMART_COURIER_API_KEY?.trim());
-    const aiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
+    const aiConfigured = hasGeminiConfigured();
     const liveRtmpConfigured = Boolean(process.env.GENMART_LIVE_RTMP_INGEST_KEY?.trim());
 
     res.json({
