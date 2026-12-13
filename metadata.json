@@ -1,0 +1,6 @@
+{
+  "name": "PT GENVAR WORLD — GJTV TELEVISIÓN HD",
+  "description": "Official Super Digital Ecosystem of PT GENVAR WORLD, GJTV TELEVISIÓN HD, GJ STUDIO, and VAR ALAM NUSANTARA.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

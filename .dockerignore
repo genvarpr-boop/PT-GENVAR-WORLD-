@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+.env
+.env.*
+!.env.example
+.gmp_cache
+*.log
+deploy-cloudrun.sh
+DEPLOY_PRODUCTION.md
